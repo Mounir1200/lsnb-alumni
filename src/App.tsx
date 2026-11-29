@@ -5,6 +5,7 @@ import { OwnProfileRedirect } from "./components/auth/OwnProfileRedirect";
 import { SiteFooter } from "./components/layout/SiteFooter";
 import { SiteHeader } from "./components/layout/SiteHeader";
 import { RouteTransition } from "./components/motion/RouteTransition";
+import { PROFILE_COMPLETION_PATH } from "./lib/auth";
 import { legacyCallbackPath } from "./lib/authCallback";
 import { DirectoryPage } from "./pages/DirectoryPage";
 import { EditProfilePage } from "./pages/EditProfilePage";
@@ -80,7 +81,7 @@ export function App() {
             <Route path={FORGOT_PASSWORD_PATH} element={<ForgotPasswordPage />} />
             <Route path={NEW_PASSWORD_PATH} element={<RequireAuth allowPending><NewPasswordPage /></RequireAuth>} />
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
-            <Route path="/completer-profil" element={<RequireAuth allowIncomplete><CompleteProfilePage /></RequireAuth>} />
+            <Route path={PROFILE_COMPLETION_PATH} element={<RequireAuth allowIncomplete><CompleteProfilePage /></RequireAuth>} />
             <Route
               path="/espace"
               element={
