@@ -50,6 +50,13 @@ function renderEmail(content: EmailContent): BrandedEmail {
   return { subject: content.subject, text: content.text, html };
 }
 
+/** An e-mail whose footer is plain words: its text version follows the HTML, part by part. */
+function renderPlainEmail(content: Omit<EmailContent, "text">): BrandedEmail {
+  const text = ["LSNB ALUMNI", content.title, content.introduction, `${content.action} :\n${content.actionUrl}`, content.note,
+    content.footer, "LSNB Alumni\nLycée Scientifique National de Bobo-Dioulasso"].join("\n\n");
+  return renderEmail({ ...content, footer: escapeHtml(content.footer), text });
+}
+
 export function renderConfirmationEmail(confirmationUrl: string): BrandedEmail {
   return renderEmail({
     subject: "Confirmez votre inscription à LSNB Alumni",
@@ -120,21 +127,36 @@ export function renderMessageNotificationEmail(conversationUrl: string, settings
 }
 
 /**
- * Tells a member, once, that the team approved their account, and leads to the
- * sign-in page. Like the other e-mails, it names nobody and holds nothing of
- * the profile: neither promotion nor reason.
+ * The e-mails whose words are the same for every member: each leads to one
+ * page of the site, and only that link changes. Like the other e-mails, they
+ * name nobody and hold nothing of the profile.
  */
-export function renderAccountApprovedEmail(signInUrl: string): BrandedEmail {
-  const title = "Votre compte est validé.";
-  const introduction = "L’équipe du réseau a validé votre inscription : votre profil est désormais visible des autres membres. Connectez-vous pour les retrouver dans l’annuaire et entrer en contact avec eux.";
-  const action = "Me connecter";
-  const note = "Connectez-vous comme lors de votre inscription : avec votre adresse e-mail et votre mot de passe, ou avec Google. Mot de passe oublié ? La page de connexion vous permet d’en choisir un nouveau.";
-  const footer = "Vous recevez cet e-mail une seule fois, après la validation de votre inscription.";
-  return renderEmail({
+const FIXED_EMAILS = {
+  /** Tells a member, once, that the team approved their account; leads to the sign-in page. */
+  accountApproved: {
     subject: "Votre compte LSNB Alumni est validé", preheader: "Vous pouvez maintenant vous connecter et retrouver le réseau.",
-    label: "Bienvenue dans le réseau", title, introduction, action, actionUrl: signInUrl, note, footer,
-    text: `LSNB ALUMNI\n\n${title}\n\n${introduction}\n\n${action} :\n${signInUrl}\n\n${note}\n\n${footer}\n\nLSNB Alumni\nLycée Scientifique National de Bobo-Dioulasso`,
-  });
+    label: "Bienvenue dans le réseau", title: "Votre compte est validé.",
+    introduction: "L’équipe du réseau a validé votre inscription : votre profil est désormais visible des autres membres. Connectez-vous pour les retrouver dans l’annuaire et entrer en contact avec eux.",
+    action: "Me connecter",
+    note: "Connectez-vous comme lors de votre inscription : avec votre adresse e-mail et votre mot de passe, ou avec Google. Mot de passe oublié ? La page de connexion vous permet d’en choisir un nouveau.",
+    footer: "Vous recevez cet e-mail une seule fois, après la validation de votre inscription.",
+  },
+  /** Reminds someone who signed up with Google, once and the day after, that their profile was never sent; leads back to it. */
+  registrationReminder: {
+    subject: "Votre inscription à LSNB Alumni n’est pas terminée",
+    preheader: "Une dernière étape pour apparaître dans l’annuaire du réseau.",
+    label: "Dernière étape", title: "Il vous reste une étape.",
+    introduction: "Vous avez créé votre compte avec Google, mais votre profil n’a pas encore été envoyé. Tant qu’il ne l’est pas, vous n’apparaissez pas dans l’annuaire et les membres ne peuvent pas vous trouver.",
+    action: "Terminer mon inscription",
+    note: "Il vous faut quelques minutes : votre statut d’élève ou d’alumni, votre promotion, votre ville et quelques mots sur votre parcours. Si le site vous le demande, connectez-vous avec le même compte Google.",
+    footer: "Vous recevez cet e-mail une seule fois, le lendemain de votre inscription.",
+  },
+} satisfies Record<string, Omit<EmailContent, "text" | "actionUrl">>;
+
+export type FixedEmail = keyof typeof FIXED_EMAILS;
+
+export function renderFixedEmail(email: FixedEmail, actionUrl: string): BrandedEmail {
+  return renderPlainEmail({ ...FIXED_EMAILS[email], actionUrl });
 }
 
 /**
@@ -146,12 +168,10 @@ export function renderApprovalNotificationEmail(waiting: number, promotion: numb
   const scope = promotion === null ? "Dans le réseau" : `Dans la promotion ${promotion}`;
   const count = waiting === 1 ? "un nouveau compte attend d’être validé" : `${waiting} nouveaux comptes attendent d’être validés`;
   const introduction = `${scope}, ${count}. Vérifiez que chaque personne a bien fréquenté le lycée, puis validez ou refusez son inscription dans le hub de l’équipe. Tant qu’un compte n’est pas validé, personne ne le voit.`;
-  const action = "Voir les inscriptions";
-  const note = "Par discrétion, cet e-mail ne contient aucun nom : vous les trouverez dans le hub.";
-  const footer = "Vous recevez cet e-mail parce que vous faites partie de l’équipe du réseau, au plus une fois toutes les 12 heures.";
-  return renderEmail({
+  return renderPlainEmail({
     subject, preheader: `${scope}, ${count}.`, label: "Équipe du réseau", title: `${subject}.`, introduction,
-    action, actionUrl, note, footer,
-    text: `LSNB ALUMNI\n\n${subject}.\n\n${introduction}\n\n${action} :\n${actionUrl}\n\n${note}\n\n${footer}\n\nLSNB Alumni\nLycée Scientifique National de Bobo-Dioulasso`,
+    action: "Voir les inscriptions", actionUrl,
+    note: "Par discrétion, cet e-mail ne contient aucun nom : vous les trouverez dans le hub.",
+    footer: "Vous recevez cet e-mail parce que vous faites partie de l’équipe du réseau, au plus une fois toutes les 12 heures.",
   });
 }

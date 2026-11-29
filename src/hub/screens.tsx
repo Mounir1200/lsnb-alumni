@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Clock3,
   Eye,
+  Hourglass,
   Search,
   ShieldCheck,
   Terminal,
@@ -13,6 +14,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { accountState, canCorrectPromotion, isUnfinishedSignUp } from "./memberState";
 import { assignableRoles, canRemoveRole, coversNetwork, SUPER_ADMIN_LIMIT, type Role } from "./roles";
 import {
   type Audit,
@@ -486,6 +488,18 @@ export function Members({
           <ErrorState message={resource.error} retry={resource.refresh} />
         )}
         {resource.loading && !resource.data && <Loading />}
+        {resource.data?.items.some(isUnfinishedSignUp) && (
+          <div className="hub-notice">
+            <Hourglass size={18} aria-hidden="true" />
+            <p>
+              <b>Inscription inachevée :</b> la personne s’est connectée avec
+              Google sans envoyer son profil. Elle apparaîtra dans l’annuaire
+              dès qu’elle l’aura envoyé ; le site le lui rappelle par e-mail le
+              lendemain de son inscription. L’équipe n’a rien à corriger à sa
+              place.
+            </p>
+          </div>
+        )}
         {resource.data && (
           <>
             {resource.data.items.length ? (
@@ -513,7 +527,9 @@ export function Members({
                             <span>
                               {fullName(m)}
                               <small>
-                                {roleName(m.staff_role || m.member_role)}
+                                {m.profile_completed
+                                  ? roleName(m.staff_role || m.member_role)
+                                  : "Statut non choisi"}
                               </small>
                             </span>
                           </div>
@@ -532,23 +548,14 @@ export function Members({
                           </span>
                         </td>
                         <td>
-                          <Status active={!m.is_suspended}>
-                            {m.is_suspended
-                              ? "Suspendu"
-                              : m.awaits_approval
-                                ? "À valider"
-                                : m.approval_pending
-                                  ? "E-mail à confirmer"
-                                  : m.profile_completed
-                                  ? "Actif"
-                                  : "À compléter"}
+                          <Status active={accountState(m).usable}>
+                            {accountState(m).label}
                           </Status>
                         </td>
                         <td>{date(m.created_at)}</td>
                         <td>
                           <div className="hub-member-actions">
-                            {coversNetwork(context.role) &&
-                              m.staff_role !== "moderator" && (
+                            {canCorrectPromotion(context.role, m) && (
                                 <button
                                   className="hub-row-button positive"
                                   onClick={() => {

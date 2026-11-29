@@ -149,7 +149,12 @@ const sampleMembers: Member[] = import.meta.env.DEV ? [
   city: String(city),
   country: String(country),
   staff_role: index === 3 ? "moderator" : null,
-})) : [];
+} as Member)).concat({
+  // Signed up with Google an hour ago and never sent the profile.
+  id: "sample-unfinished", first_name: "Rasmané", last_name: "Compaoré", graduation_year: null, member_role: "student",
+  is_active: false, is_suspended: false, profile_completed: false, approval_pending: false, awaits_approval: false,
+  specialty: "", created_at: new Date(now.getTime() - 3600000).toISOString(), city: null, country: null, staff_role: null,
+}) : [];
 const sampleActivity = import.meta.env.DEV ? Array.from({ length: 30 }, (_, i) => ({
   day: new Date(now.getTime() - (29 - i) * 86400000).toISOString().slice(0, 10),
   active_members: 1 + ((i * 3) % 7),
@@ -214,7 +219,7 @@ function demoData(name: string, args: Record<string, unknown>): unknown {
         offers: 12,
         requests: 18,
         active_30d: members.length,
-        promotions: [...new Set(sampleMembers.map((m) => m.graduation_year))].map(
+        promotions: [...new Set(sampleMembers.flatMap((m) => m.graduation_year ?? []))].map(
           (year) => ({
             year,
             members: sampleMembers.filter((m) => m.graduation_year === year).length,

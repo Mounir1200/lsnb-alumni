@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { memberPageAccess, memberStatusOf, offerAccessOf, profileGateKind } from "../../../src/lib/memberStatus.ts";
+import { memberPageAccess, memberStatusOf, offerAccessOf, profileGateKind, showsFinishSignUp } from "../../../src/lib/memberStatus.ts";
+
+test("an account whose profile was never sent is reminded on every page but the one where it sends it", () => {
+  for (const pathname of ["/", "/annuaire", "/alumni/abc", "/highlights"]) {
+    assert.equal(showsFinishSignUp({ status: "incomplete", pathname }), true, pathname);
+  }
+  for (const pathname of ["/completer-profil", "/Completer-Profil/", "/auth/callback"]) {
+    assert.equal(showsFinishSignUp({ status: "incomplete", pathname }), false, pathname);
+  }
+  for (const status of ["pending", "active", null] as const) assert.equal(showsFinishSignUp({ status, pathname: "/" }), false, String(status));
+});
 
 test("an account completes its profile, then waits for its promotion's approval, then is an active member", () => {
   assert.equal(memberStatusOf({ profile_completed: false, approval_pending: false }), "incomplete");

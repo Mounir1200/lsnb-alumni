@@ -1,3 +1,5 @@
+import { AUTH_CALLBACK_PATH, PROFILE_COMPLETION_PATH } from "./auth";
+
 export type MemberStatus = "incomplete" | "pending" | "active";
 
 type AccountFlags = { profile_completed: boolean; approval_pending: boolean };
@@ -6,6 +8,17 @@ type AccountFlags = { profile_completed: boolean; approval_pending: boolean };
 export function memberStatusOf({ profile_completed, approval_pending }: AccountFlags): MemberStatus {
   if (!profile_completed) return "incomplete";
   return approval_pending ? "pending" : "active";
+}
+
+/**
+ * An account created with Google whose profile was never sent appears nowhere
+ * in the network: every page tells it so, except the profile form itself and
+ * the sign-in return that leads there.
+ */
+export function showsFinishSignUp({ status, pathname }: { status: MemberStatus | null; pathname: string }): boolean {
+  if (status !== "incomplete") return false;
+  const page = pathname.toLowerCase().replace(/\/+$/, "");
+  return page !== PROFILE_COMPLETION_PATH && page !== AUTH_CALLBACK_PATH;
 }
 
 export type ProfileGateKind = "join" | "complete" | "wait";
