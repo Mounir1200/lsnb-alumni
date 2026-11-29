@@ -141,6 +141,16 @@ const FIXED_EMAILS = {
     note: "Connectez-vous comme lors de votre inscription : avec votre adresse e-mail et votre mot de passe, ou avec Google. Mot de passe oublié ? La page de connexion vous permet d’en choisir un nouveau.",
     footer: "Vous recevez cet e-mail une seule fois, après la validation de votre inscription.",
   },
+  /** Reminds someone who signed up with Google, once and the day after, that their profile was never sent; leads back to it. */
+  registrationReminder: {
+    subject: "Votre inscription à LSNB Alumni n’est pas terminée",
+    preheader: "Une dernière étape pour apparaître dans l’annuaire du réseau.",
+    label: "Dernière étape", title: "Il vous reste une étape.",
+    introduction: "Vous avez créé votre compte avec Google, mais votre profil n’a pas encore été envoyé. Tant qu’il ne l’est pas, vous n’apparaissez pas dans l’annuaire et les membres ne peuvent pas vous trouver.",
+    action: "Terminer mon inscription",
+    note: "Il vous faut quelques minutes : votre statut d’élève ou d’alumni, votre promotion, votre ville et quelques mots sur votre parcours. Si le site vous le demande, connectez-vous avec le même compte Google.",
+    footer: "Vous recevez cet e-mail une seule fois, le lendemain de votre inscription.",
+  },
 } satisfies Record<string, Omit<EmailContent, "text" | "actionUrl">>;
 
 export type FixedEmail = keyof typeof FIXED_EMAILS;

@@ -101,7 +101,7 @@ describe("A notification round", () => {
     const counts = await runNotificationRound(notificationChannels({ supabaseUrl: "https://project.supabase.co", secretKey: "k",
       apiKey: "brevo", fromEmail: "contact@example.test", siteUrl: "https://site.example", hubUrl: "https://hub.example" }));
     assert.deepEqual(calls, ["claim_avatar_removals", "claim_account_approved_emails", "brevo", "finish_account_approved_email",
-      "messaging_claim_notifications", "request_claim_notifications", "hub_claim_approval_emails"]);
+      "messaging_claim_notifications", "request_claim_notifications", "hub_claim_approval_emails", "claim_registration_reminders"]);
     assert.deepEqual(counts, { claimed: 1, delivered: 1, failed: 0 });
   });
 });

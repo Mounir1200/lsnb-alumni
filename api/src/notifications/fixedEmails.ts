@@ -4,6 +4,7 @@ import { createMemberEmailSender, type NotificationConfig } from "./delivery.js"
 /** The page of the site each fixed e-mail leads to. */
 const FIXED_EMAIL_PAGES: Record<FixedEmail, string> = {
   accountApproved: "/connexion",
+  registrationReminder: "/completer-profil",
 };
 
 /** Sends one fixed e-mail, the same for every member, leading to its page of the site. */

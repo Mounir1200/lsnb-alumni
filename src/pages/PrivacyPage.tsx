@@ -108,6 +108,9 @@ export function PrivacyPage() {
         et votre photo peuvent servir à préremplir votre profil. Vous complétez et vérifiez
         les informations de votre parcours avant de rejoindre l’annuaire. Cette connexion
         ne demande aucun accès à vos messages Gmail, à Google Drive ou à vos contacts Google.
+        Si vous n’envoyez pas votre profil, un seul rappel vous est adressé le lendemain de
+        votre inscription, par Brevo, à l’adresse de votre compte Google ; il ne contient rien
+        d’autre qu’un lien vers le formulaire.
       </p>
       <h2>Vérification anti-robot</h2>
       <p>
