@@ -95,6 +95,19 @@ export function createBrevoSender(config: Pick<NotificationConfig, "apiKey" | "f
   };
 }
 
+/** A queued e-mail whose words are the same for every member: the job carries only the address. */
+export type MemberEmailJob = { job_id: string; lease_token: string; email: string };
+
+/** Sends the same e-mail to each job's address, once the address and job id are known to be safe for Brevo. */
+export function createMemberEmailSender(config: Pick<NotificationConfig, "apiKey" | "fromEmail">,
+  email: Pick<OutgoingEmail, "subject" | "text" | "html">, fetchImpl: typeof fetch = fetch) {
+  const sendEmail = createBrevoSender(config, fetchImpl);
+  return async (job: MemberEmailJob): Promise<void> => {
+    if (!uuidPattern.test(job.job_id) || !emailPattern.test(job.email)) throw new NotificationError("delivery", 400);
+    await sendEmail({ to: job.email, ...email, idempotencyKey: job.job_id });
+  };
+}
+
 export interface JobStore<Job> {
   claim(limit: number): Promise<Job[]>;
   finish(job: Job, success: boolean): Promise<void>;

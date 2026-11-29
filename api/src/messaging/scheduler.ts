@@ -2,8 +2,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { createRpcJobStore, notificationChannel, ROUND_CAPACITY, runNotificationRound, type NotificationChannel, type NotificationConfig } from "../notifications/delivery.js";
 import { AVATAR_REMOVAL_RPCS, createAvatarRemover, type AvatarRemovalJob } from "../accounts/avatarRemoval.js";
-import { ACCOUNT_APPROVED_RPCS, createAccountApprovedSender, type AccountApprovedJob } from "../approvals/accountApproved.js";
+import { ACCOUNT_APPROVED_RPCS, type AccountApprovedJob } from "../approvals/accountApproved.js";
 import { APPROVAL_QUEUE_RPCS, createApprovalNotificationSender, type ApprovalNotificationJob } from "../approvals/notifications.js";
+import { createFixedEmailSender } from "../notifications/fixedEmails.js";
 import { createRequestNotificationSender, REQUEST_QUEUE_RPCS, type RequestNotificationJob } from "../requests/notifications.js";
 import { createNotificationSender, createNotificationStore, loadNotificationConfig } from "./notifications.js";
 import { createRoundLimit, type RoundLimit } from "./roundLimit.js";
@@ -36,7 +37,7 @@ export function createNotificationScheduler(apiKey: string, run: () => Promise<D
 export function notificationChannels(config: NotificationConfig): NotificationChannel[] {
   return [
     notificationChannel(createRpcJobStore<AvatarRemovalJob>(config, AVATAR_REMOVAL_RPCS), createAvatarRemover(config)),
-    notificationChannel(createRpcJobStore<AccountApprovedJob>(config, ACCOUNT_APPROVED_RPCS), createAccountApprovedSender(config)),
+    notificationChannel(createRpcJobStore<AccountApprovedJob>(config, ACCOUNT_APPROVED_RPCS), createFixedEmailSender("accountApproved", config)),
     notificationChannel(createNotificationStore(config), createNotificationSender(config)),
     notificationChannel(createRpcJobStore<RequestNotificationJob>(config, REQUEST_QUEUE_RPCS), createRequestNotificationSender(config)),
     notificationChannel(createRpcJobStore<ApprovalNotificationJob>(config, APPROVAL_QUEUE_RPCS), createApprovalNotificationSender(config)),

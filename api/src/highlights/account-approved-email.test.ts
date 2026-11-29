@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { ACCOUNT_APPROVED_RPCS, createAccountApprovedSender, type AccountApprovedJob } from "../approvals/accountApproved.js";
-import { renderAccountApprovedEmail } from "../messaging/emailTemplate.js";
+import { ACCOUNT_APPROVED_RPCS, type AccountApprovedJob } from "../approvals/accountApproved.js";
+import { renderFixedEmail } from "../messaging/emailTemplate.js";
 import { notificationChannels } from "../messaging/scheduler.js";
 import { createRpcJobStore, NotificationError, runNotificationRound } from "../notifications/delivery.js";
+import { createFixedEmailSender } from "../notifications/fixedEmails.js";
 
 const job: AccountApprovedJob = {
   job_id: "00000000-0000-4000-8000-000000000001", lease_token: "00000000-0000-4000-8000-000000000002", email: "newcomer@example.test",
@@ -23,19 +24,19 @@ function capture() {
 describe("The e-mail telling a member the team approved their account", () => {
   it("invites them to sign in, through Brevo, under the job's idempotency key", async () => {
     const { calls, fetcher } = capture();
-    await createAccountApprovedSender(config, fetcher)(job);
+    await createFixedEmailSender("accountApproved", config, fetcher)(job);
     assert.equal(calls.length, 1);
     const [call] = calls;
     assert.equal(call?.url, "https://api.brevo.com/v3/smtp/email");
     assert.deepEqual(call?.body.to, [{ email: job.email }]);
     assert.equal(call?.headers.get("idempotencyKey"), job.job_id);
     assert.equal(call?.body.subject, "Votre compte LSNB Alumni est validé");
-    assert.equal(call?.body.textContent, renderAccountApprovedEmail(SIGN_IN).text);
+    assert.equal(call?.body.textContent, renderFixedEmail("accountApproved", SIGN_IN).text);
     assert.match(String(call?.body.htmlContent), /href="https:\/\/network\.example\.test\/connexion"/);
   });
 
   it("says only that the account is approved and how to sign in: no name, promotion or reason", () => {
-    assert.equal(renderAccountApprovedEmail(SIGN_IN).text, [
+    assert.equal(renderFixedEmail("accountApproved", SIGN_IN).text, [
       "LSNB ALUMNI",
       "Votre compte est validé.",
       "L’équipe du réseau a validé votre inscription : votre profil est désormais visible des autres membres. "
@@ -49,7 +50,7 @@ describe("The e-mail telling a member the team approved their account", () => {
   });
 
   it("wears the site's colours, loads nothing remote and escapes its link", () => {
-    const email = renderAccountApprovedEmail('https://network.example.test/connexion?a="<unsafe>');
+    const email = renderFixedEmail("accountApproved", 'https://network.example.test/connexion?a="<unsafe>');
     assert.match(email.html, /<title>Votre compte LSNB Alumni est validé<\/title>/);
     assert.match(email.html, />Bienvenue dans le réseau</);
     assert.match(email.html, /#0c2948/);
@@ -59,7 +60,7 @@ describe("The e-mail telling a member the team approved their account", () => {
 
   it("never reaches Brevo with an unsafe address or job id", async () => {
     const { calls, fetcher } = capture();
-    const send = createAccountApprovedSender(config, fetcher);
+    const send = createFixedEmailSender("accountApproved", config, fetcher);
     for (const unsafe of [{ email: "victim@example.test\r\nBcc:other@example.test" }, { email: "not-an-address" }, { job_id: "../../secret" }]) {
       await assert.rejects(send({ ...job, ...unsafe }), NotificationError, JSON.stringify(unsafe));
     }
