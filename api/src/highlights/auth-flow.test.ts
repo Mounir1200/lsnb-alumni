@@ -18,6 +18,12 @@ test("return paths keep local queries and fragments while rejecting external red
   assert.equal(getProfileCompletionPath("/annuaire?mentor=true"), "/completer-profil?next=%2Fannuaire%3Fmentor%3Dtrue");
 });
 
+test("a return path keeps up to 2048 characters, never more", () => {
+  const longest = `/annuaire?q=${"a".repeat(2048 - "/annuaire?q=".length)}`;
+  assert.equal(getSafeNextPath(longest), longest);
+  assert.equal(getSafeNextPath(`${longest}a`), "/espace");
+});
+
 function authFixture() {
   const calls: string[] = [];
   const user = { id: "member-1", email: "member@example.test" };
