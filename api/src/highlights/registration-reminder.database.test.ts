@@ -9,7 +9,7 @@ import {
 
 type Job = { job_id: string; lease_token: string; email: string }
 
-const MIGRATION = '20261129120000_registration_reminder.sql'
+const MIGRATION = '20261129234509_registration_reminder.sql'
 const DAILY_BUDGET = 20
 /** What Supabase Auth writes when someone signs up with Google: the profile starts unfinished. */
 const GOOGLE_SIGN_UP = `insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)

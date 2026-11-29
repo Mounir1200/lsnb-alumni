@@ -3,7 +3,7 @@ import type { MemberEmailJob } from "../notifications/delivery.js";
 /**
  * The one e-mail reminding someone who signed up with Google that their
  * profile was never sent, queued by the database the day after they signed up
- * (supabase/migrations/*_registration_reminder.sql).
+ * (supabase/migrations/20261129234509_registration_reminder.sql).
  */
 export type RegistrationReminderJob = MemberEmailJob;
 
