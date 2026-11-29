@@ -1,7 +1,8 @@
-import { LoaderCircle, LogOut, UserRound } from "lucide-react";
+import { Clock3, LoaderCircle, LogOut } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import { LaterProfileDetails, SignUpSteps } from "../components/auth/FinishSignUp";
 import { CareerStepsEditor } from "../components/profile/CareerStepsEditor";
 import { PublicListingField } from "../components/profile/ProfileDraft";
 import { CharterConsent } from "../components/safety/CharterConsent";
@@ -14,6 +15,7 @@ import { loadOnboardingProfile, type OnboardingProfile } from "../lib/onboarding
 import { completeMemberProfile } from "../lib/profileCompletion";
 import { PROFILE_LIMITS } from "../lib/profileLimits";
 import { normalizeProfileLink } from "../lib/profileLinks";
+import { storyPlaceholder } from "../lib/profileStory";
 import { supabase } from "../lib/supabase";
 
 export function CompleteProfilePage() {
@@ -85,13 +87,14 @@ export function CompleteProfilePage() {
     <div className="account-page">
       <div className="page-shell account-page__grid">
         <aside className="account-story">
-          <RouteStop>Bienvenue dans le réseau</RouteStop>
-          <h1>Votre identité est confirmée.<br />Racontez votre parcours.</h1>
-          <p>Choisissez votre statut et ajoutez les repères utiles aux autres membres. Votre profil apparaîtra dans l’annuaire une fois cette étape terminée.</p>
-          <div className="account-story__principles"><span><UserRound aria-hidden="true" /><b>Un profil qui vous ressemble</b>Vérifiez votre nom et partagez vos expériences.</span></div>
+          <RouteStop>Dernière étape de l’inscription</RouteStop>
+          <h1>Plus qu’une étape pour rejoindre le réseau.</h1>
+          <p>Votre compte Google est bien relié. Il reste à envoyer votre profil : tant qu’il ne l’est pas, vous n’apparaissez pas dans l’annuaire et les membres ne peuvent pas vous trouver.</p>
+          <div className="account-story__principles"><span><Clock3 aria-hidden="true" /><b>Environ trois minutes</b>Votre statut, votre promotion, votre ville et quelques mots sur votre parcours.</span></div>
         </aside>
         <section className="account-form-wrap" aria-labelledby="complete-profile-title">
-          <div className="account-form-wrap__header"><p id="complete-profile-title">Compléter mon profil</p><span>{user?.email}</span></div>
+          <div className="account-form-wrap__header"><p id="complete-profile-title">Terminer mon inscription</p><span>{user?.email}</span></div>
+          <SignUpSteps />
           {!profile || profile.id !== user?.id ? (
             <div className="account-form" role="status">
               {error ? <><p>{error}</p><Button onClick={() => setReload((value) => value + 1)}>Réessayer</Button></>
@@ -117,19 +120,21 @@ export function CompleteProfilePage() {
                 <label className="field-group"><span>Ville</span><input name="city" autoComplete="address-level2" maxLength={PROFILE_LIMITS.place} required disabled={busy} /></label>
                 <label className="field-group"><span>Pays</span><input name="country" autoComplete="country-name" maxLength={PROFILE_LIMITS.place} required disabled={busy} /></label>
               </div>
-              <label className="field-group"><span>Votre parcours en quelques phrases</span><textarea name="experience" rows={5} maxLength={PROFILE_LIMITS.experience} placeholder="Études, transitions, activité actuelle et ce que vous aimeriez partager." aria-describedby="complete-story-help" required disabled={busy} /><small id="complete-story-help">Racontez votre trajectoire avec vos mots. Les dates et les établissements vont dans les étapes clés ci-dessous.</small></label>
-              <CareerStepsEditor steps={careerSteps} onChange={setCareerSteps} disabled={busy} />
-              <div className="form-row">
-                <label className="field-group">
-                  <span>Profil LinkedIn (facultatif)</span>
-                  <input name="linkedinUrl" type="url" maxLength={2048} placeholder="https://www.linkedin.com/in/votre-profil" aria-describedby="complete-links-help" disabled={busy} />
-                </label>
-                <label className="field-group">
-                  <span>Portfolio (facultatif)</span>
-                  <input name="portfolioUrl" type="url" maxLength={2048} placeholder="https://votre-site.fr" aria-describedby="complete-links-help" disabled={busy} />
-                </label>
-              </div>
-              <p id="complete-links-help" className="account-form__login">Ces liens facultatifs seront visibles par les membres du réseau sur votre profil. Utilisez HTTPS ; les adresses locales ou privées sont refusées. Vous pouvez laisser les deux champs vides et les ajouter plus tard.</p>
+              <label className="field-group"><span>Votre parcours en quelques phrases</span><textarea name="experience" rows={4} maxLength={PROFILE_LIMITS.experience} placeholder={storyPlaceholder(role)} aria-describedby="complete-story-help" required disabled={busy} /><small id="complete-story-help">Quelques phrases suffisent : vous pourrez compléter votre profil à tout moment depuis votre espace.</small></label>
+              <LaterProfileDetails>
+                <CareerStepsEditor steps={careerSteps} onChange={setCareerSteps} disabled={busy} />
+                <div className="form-row">
+                  <label className="field-group">
+                    <span>Profil LinkedIn (facultatif)</span>
+                    <input name="linkedinUrl" type="url" maxLength={2048} placeholder="https://www.linkedin.com/in/votre-profil" aria-describedby="complete-links-help" disabled={busy} />
+                  </label>
+                  <label className="field-group">
+                    <span>Portfolio (facultatif)</span>
+                    <input name="portfolioUrl" type="url" maxLength={2048} placeholder="https://votre-site.fr" aria-describedby="complete-links-help" disabled={busy} />
+                  </label>
+                </div>
+                <p id="complete-links-help" className="account-form__login">Ces liens seront visibles par les membres du réseau sur votre profil. Utilisez HTTPS ; les adresses locales ou privées sont refusées.</p>
+              </LaterProfileDetails>
               {role === "alumni" && <label className="form-check form-check--mentor"><input name="offersMentoring" type="checkbox" disabled={busy} /><span><b>Je souhaite proposer du mentorat</b>Je pourrai accepter ou refuser les demandes.</span></label>}
               {role === "alumni" && <PublicListingField checked={listedPublicly} onChange={setListedPublicly} />}
               <label className="form-check"><input name="contactVisible" type="checkbox" disabled={busy} /><span><b>Rendre mon contact visible aux membres</b>Ce choix peut être modifié plus tard.</span></label>
@@ -137,7 +142,7 @@ export function CompleteProfilePage() {
               <CharterConsent disabled={busy} />
               {role === "alumni" && <p className="highlight-disclosure">Si vous apparaissez dans l’annuaire public, votre parcours peut figurer dans un Highlight public rédigé avec OpenAI à partir de votre profil. Les champs de contact ne sont pas transmis ; évitez les coordonnées privées dans le parcours. <Link to="/confidentialite#highlights">En savoir plus</Link></p>}
               {error && <div className="form-status form-status--error" role="alert">{error}</div>}
-              <Button type="submit" size="lg" disabled={busy}>{busy && <LoaderCircle className="spin" aria-hidden="true" />} Enregistrer et continuer</Button>
+              <Button type="submit" size="lg" disabled={busy}>{busy && <LoaderCircle className="spin" aria-hidden="true" />} Terminer mon inscription</Button>
               <p className="account-form__login">Vous pourrez ajouter ou modifier votre photo depuis votre espace membre.</p>
             </form>
           )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Route, Routes, useNavigate } from "react-router-dom";
+import { FinishSignUpBanner } from "./components/auth/FinishSignUp";
 import { RequireAuth } from "./components/auth/RequireAuth";
 import { OwnProfileRedirect } from "./components/auth/OwnProfileRedirect";
 import { SiteFooter } from "./components/layout/SiteFooter";
@@ -52,6 +53,7 @@ export function App() {
       </a>
       <SiteHeader />
       <main id="main-content">
+        <FinishSignUpBanner />
         <RouteTransition>
           <Routes>
             <Route path="/" element={<HomePage />} />

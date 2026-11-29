@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { BOBO_DIOULASSO, findPlace, isNearSchool } from "../../../src/data/places.ts";
-import { toStoryBlocks } from "../../../src/lib/profileStory.ts";
+import { storyPlaceholder, toStoryBlocks } from "../../../src/lib/profileStory.ts";
+
+test("the story field gives a pupil an example to start from, and an alumnus what to tell", () => {
+  assert.equal(storyPlaceholder("student"), "Ex. : élève en terminale, je m’intéresse à la médecine et à la recherche.");
+  for (const role of ["alumni", null] as const) {
+    assert.equal(storyPlaceholder(role), "Études, transitions, activité actuelle et ce que vous aimeriez partager.", String(role));
+  }
+});
 
 test("the opening paragraph keeps the same size as the rest of the story", () => {
   assert.deepEqual(toStoryBlocks("  Je travaille dans l’énergie solaire.  \n\n\nJ’aide les élèves à choisir leur filière.  "), {
