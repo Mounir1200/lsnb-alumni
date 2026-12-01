@@ -15,6 +15,14 @@ const DAILY_BUDGET = 20
 const GOOGLE_SIGN_UP = `insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
   values (gen_random_uuid(), $1, '{"full_name":"Awa Test"}', '{"provider":"google"}') returning id`
 
+/**
+ * Reminders leave by day only (private.is_reminder_hour). These tests run at any hour, so the claim
+ * reads a switch instead of the clock: day, unless a test turns it to night.
+ */
+const HOUR_SWITCH = `create or replace function private.is_reminder_hour(p_at timestamptz) returns boolean
+  language sql stable set search_path = '' as $$ select coalesce(current_setting('test.reminder_hour', true), '') <> 'night' $$`
+const setHour = (db: PGlite, hour: 'day' | 'night') => db.query("select set_config('test.reminder_hour', $1, false)", [hour])
+
 const signUpWithGoogle = async (db: PGlite, email: string) => (await db.query<{ id: string }>(GOOGLE_SIGN_UP, [email])).rows[0]!.id
 const claimFrom = (db: PGlite, limit: number | null = 10) => asMember(db, null, async () =>
   (await db.query<Job>('select * from public.claim_registration_reminders($1)', [limit])).rows, 'service_role')
@@ -36,9 +44,13 @@ describe('The reminder sent to someone who signed up with Google but never finis
     set next_attempt_at = next_attempt_at - interval '${hours} hours'`)
   const dueNow = () => db.exec('update private.registration_reminder_queue set next_attempt_at = clock_timestamp()')
 
-  before(async () => { db = await createMigratedDatabase() })
+  before(async () => {
+    db = await createMigratedDatabase()
+    await db.exec(HOUR_SWITCH)
+  })
   after(async () => { await db?.close() })
   beforeEach(async () => {
+    await setHour(db, 'day')
     await db.exec(`truncate auth.users, private.hub_audit, private.registration_reminder_budget cascade;
       update private.hub_maintenance set enabled = false, ends_at = null`)
     admin = await seedMember(db, { email: 'admin@example.test', graduationYear: 2018 })
@@ -60,6 +72,17 @@ describe('The reminder sent to someone who signed up with Google but never finis
     await finish(job!)
     await dueNow()
     assert.deepEqual(await claim(), [], 'a sent reminder never leaves again')
+  })
+
+  it('holds a due reminder back at night in Burkina Faso, and sends it once the day comes', async () => {
+    await signUp()
+    await dueNow()
+    await setHour(db, 'night')
+    assert.deepEqual(await claim(), [], 'nothing leaves at night')
+    assert.deepEqual(await statuses(), ['pending'], 'the reminder waits, neither dropped nor tried')
+    assert.equal((await db.query('select 1 from private.registration_reminder_budget')).rows.length, 0, 'nor counted')
+    await setHour(db, 'day')
+    assert.deepEqual(await emails(), ['google@example.test'])
   })
 
   it('never reminds a member whose profile was finished from the start', async () => {
@@ -176,6 +199,22 @@ describe('The reminder sent to someone who signed up with Google but never finis
     await assert.rejects(asMember(db, admin, () => db.query('select * from private.registration_reminder_queue')), /permission denied/)
     await assert.rejects(asMember(db, null, () =>
       db.query('select public.finish_registration_reminder(gen_random_uuid(), gen_random_uuid(), true)'), 'anon'), /permission denied/)
+  })
+})
+
+describe('The hours a reminder may leave', () => {
+  it('run from 08:00 to 20:00 in Burkina Faso, which keeps UTC all year', async () => {
+    const db = await createMigratedDatabase()
+    const isReminderHour = async (at: string) =>
+      (await db.query<{ open: boolean }>('select private.is_reminder_hour($1::timestamptz) as open', [at])).rows[0]!.open
+    try {
+      for (const [at, open] of [
+        ['2026-12-01 07:59:59+00', false], ['2026-12-01 08:00:00+00', true], ['2026-12-01 19:59:59+00', true],
+        ['2026-12-01 20:00:00+00', false], ['2026-12-01 01:00:00+00', false],
+        ['2026-12-01 20:30:00+01', true], ['2026-12-01 21:30:00+01', false],
+      ] as const) assert.equal(await isReminderHour(at), open, at)
+      await assert.rejects(asMember(db, null, () => db.query('select private.is_reminder_hour(now())'), 'service_role'), /permission denied/)
+    } finally { await db.close() }
   })
 })
 
