@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { createRpcJobStore, notificationChannel, ROUND_CAPACITY, runNotificationRound, type NotificationChannel, type NotificationConfig } from "../notifications/delivery.js";
 import { AVATAR_REMOVAL_RPCS, createAvatarRemover, type AvatarRemovalJob } from "../accounts/avatarRemoval.js";
+import { REGISTRATION_CONFIRMATION_RPCS, type RegistrationConfirmationJob } from "../accounts/registrationConfirmation.js";
 import { REGISTRATION_REMINDER_RPCS, type RegistrationReminderJob } from "../accounts/registrationReminder.js";
 import { ACCOUNT_APPROVED_RPCS, type AccountApprovedJob } from "../approvals/accountApproved.js";
 import { APPROVAL_QUEUE_RPCS, createApprovalNotificationSender, type ApprovalNotificationJob } from "../approvals/notifications.js";
@@ -32,7 +33,8 @@ export function createNotificationScheduler(apiKey: string, run: () => Promise<D
 /**
  * Within one round's capacity: the photos of erased accounts first (no e-mail,
  * and the erasure is owed), then the e-mail telling a member their account is
- * approved (they wait for it, and it comes once), unread-message alerts,
+ * approved (they wait for it, and it comes once), the e-mail confirming a
+ * Google sign-up (the person has just signed up), unread-message alerts,
  * request emails, approval e-mails to the team, and last the reminders to
  * finish a Google sign-up: a day late already, they can wait for the next round.
  */
@@ -40,6 +42,8 @@ export function notificationChannels(config: NotificationConfig): NotificationCh
   return [
     notificationChannel(createRpcJobStore<AvatarRemovalJob>(config, AVATAR_REMOVAL_RPCS), createAvatarRemover(config)),
     notificationChannel(createRpcJobStore<AccountApprovedJob>(config, ACCOUNT_APPROVED_RPCS), createFixedEmailSender("accountApproved", config)),
+    notificationChannel(createRpcJobStore<RegistrationConfirmationJob>(config, REGISTRATION_CONFIRMATION_RPCS),
+      createFixedEmailSender("registrationConfirmation", config)),
     notificationChannel(createNotificationStore(config), createNotificationSender(config)),
     notificationChannel(createRpcJobStore<RequestNotificationJob>(config, REQUEST_QUEUE_RPCS), createRequestNotificationSender(config)),
     notificationChannel(createRpcJobStore<ApprovalNotificationJob>(config, APPROVAL_QUEUE_RPCS), createApprovalNotificationSender(config)),

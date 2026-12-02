@@ -141,6 +141,16 @@ const FIXED_EMAILS = {
     note: "Connectez-vous comme lors de votre inscription : avec votre adresse e-mail et votre mot de passe, ou avec Google. Mot de passe oublié ? La page de connexion vous permet d’en choisir un nouveau.",
     footer: "Vous recevez cet e-mail une seule fois, après la validation de votre inscription.",
   },
+  /** Confirms a Google sign-up as soon as the account exists, and leads to the profile still to send. */
+  registrationConfirmation: {
+    subject: "Terminez votre inscription à LSNB Alumni",
+    preheader: "Votre compte est créé. Il reste à envoyer votre profil : environ trois minutes.",
+    label: "Compte créé", title: "Plus qu’une étape pour rejoindre le réseau.",
+    introduction: "Votre compte LSNB Alumni a bien été créé avec Google. Il reste à envoyer votre profil : tant qu’il ne l’est pas, vous n’apparaissez pas dans l’annuaire et les membres ne peuvent pas vous trouver.",
+    action: "Terminer mon inscription",
+    note: "Comptez environ trois minutes : votre statut d’élève ou d’alumni, votre promotion, votre ville et quelques mots sur votre parcours. Si le site vous le demande, connectez-vous avec le même compte Google.",
+    footer: "Vous recevez cet e-mail une seule fois, juste après la création de votre compte.",
+  },
   /** Reminds someone who signed up with Google, once and the day after, that their profile was never sent; leads back to it. */
   registrationReminder: {
     subject: "Votre inscription à LSNB Alumni n’est pas terminée",
