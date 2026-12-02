@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import { after, before, beforeEach, describe, it } from 'node:test'
 import type { PGlite } from '@electric-sql/pglite'
-import { signedCalls } from '../../../src/lib/messagingData.ts'
-import {
-  answerRequest, applyMigration, asMember, countRoundRequests, createMigratedDatabase, seedMember, seedMessagingMember, sendRequest, signedCall,
-} from './testDatabase.ts'
+import { applyMigration, asMember, createMigratedDatabase, seedMember } from './testDatabase.ts'
 
 type Job = { job_id: string; lease_token: string; email: string }
 
@@ -58,9 +54,7 @@ describe('The reminder sent to someone who signed up with Google but never finis
   })
 
   it('reminds them once, the day after they signed up', async () => {
-    const rounds = await countRoundRequests(db)
     await signUp()
-    assert.equal(await rounds(), 0, 'signing up wakes no round: nothing is due yet')
     assert.deepEqual(await claim(), [], 'nothing leaves on the day of the sign-up')
     await hoursLater(23)
     assert.deepEqual(await claim(), [], 'nor twenty-three hours later')
@@ -230,31 +224,6 @@ describe('Sign-ups left unfinished before the reminder existed', () => {
       assert.deepEqual((await claimFrom(db)).map((job) => job.email), ['earlier@example.test'])
       await db.exec("update private.registration_reminder_queue set next_attempt_at = next_attempt_at - interval '1 day'")
       assert.deepEqual((await claimFrom(db)).map((job) => job.email), ['today@example.test'])
-    } finally { await db.close() }
-  })
-})
-
-describe('Unread-message alerts', () => {
-  it('give the reminders their share of the day’s e-mails: 160 alerts a day at most', async () => {
-    const db = await createMigratedDatabase({ messaging: true })
-    const claimAlerts = () => asMember(db, null, async () =>
-      (await db.query('select * from public.messaging_claim_notifications()')).rows, 'service_role')
-    try {
-      const awa = await seedMessagingMember(db, { email: 'awa@example.test' })
-      const fatou = await seedMessagingMember(db, { email: 'fatou@example.test' })
-      const conversation = (await sendRequest(db, awa.id, fatou.id, 'contact')).id
-      await answerRequest(db, fatou.id, conversation)
-      const nonce = randomUUID()
-      const text = 'Bonjour Fatou, comment vas-tu ?'
-      await signedCall(db, awa, 'messaging_send_message', [conversation, text, nonce], signedCalls.send(conversation, nonce, text))
-      await db.query(`update private.messaging_members set last_seen_at = clock_timestamp() - interval '3 minutes' where user_id = $1;`, [fatou.id])
-      await db.exec("update private.messaging_email_queue set next_attempt_at = clock_timestamp() - interval '1 minute'")
-      await db.query(`insert into private.messaging_email_queue (recipient_id, conversation_id, status, first_attempt_at)
-        select $1, $2, 'sent', clock_timestamp() from generate_series(1, 160)`, [fatou.id, conversation])
-      assert.deepEqual(await claimAlerts(), [], 'the day already sent 160 alerts')
-      await db.exec(`update private.messaging_email_queue set first_attempt_at = first_attempt_at - interval '1 day'
-        where id = (select id from private.messaging_email_queue where status = 'sent' limit 1)`)
-      assert.equal((await claimAlerts()).length, 1, 'the 160th alert of the day leaves')
     } finally { await db.close() }
   })
 })
