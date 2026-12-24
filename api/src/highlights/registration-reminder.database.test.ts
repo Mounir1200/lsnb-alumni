@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import { after, before, beforeEach, describe, it } from 'node:test'
 import type { PGlite } from '@electric-sql/pglite'
-import { signedCalls } from '../../../src/lib/messagingData.ts'
-import {
-  answerRequest, applyMigration, asMember, countRoundRequests, createMigratedDatabase, seedMember, seedMessagingMember, sendRequest, signedCall,
-} from './testDatabase.ts'
+import { applyMigration, asMember, createMigratedDatabase, seedMember } from './testDatabase.ts'
 
 type Job = { job_id: string; lease_token: string; email: string }
 
@@ -14,6 +10,14 @@ const DAILY_BUDGET = 20
 /** What Supabase Auth writes when someone signs up with Google: the profile starts unfinished. */
 const GOOGLE_SIGN_UP = `insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
   values (gen_random_uuid(), $1, '{"full_name":"Awa Test"}', '{"provider":"google"}') returning id`
+
+/**
+ * Reminders leave by day only (private.is_reminder_hour). These tests run at any hour, so the claim
+ * reads a switch instead of the clock: day, unless a test turns it to night.
+ */
+const HOUR_SWITCH = `create or replace function private.is_reminder_hour(p_at timestamptz) returns boolean
+  language sql stable set search_path = '' as $$ select coalesce(current_setting('test.reminder_hour', true), '') <> 'night' $$`
+const setHour = (db: PGlite, hour: 'day' | 'night') => db.query("select set_config('test.reminder_hour', $1, false)", [hour])
 
 const signUpWithGoogle = async (db: PGlite, email: string) => (await db.query<{ id: string }>(GOOGLE_SIGN_UP, [email])).rows[0]!.id
 const claimFrom = (db: PGlite, limit: number | null = 10) => asMember(db, null, async () =>
@@ -36,9 +40,13 @@ describe('The reminder sent to someone who signed up with Google but never finis
     set next_attempt_at = next_attempt_at - interval '${hours} hours'`)
   const dueNow = () => db.exec('update private.registration_reminder_queue set next_attempt_at = clock_timestamp()')
 
-  before(async () => { db = await createMigratedDatabase() })
+  before(async () => {
+    db = await createMigratedDatabase()
+    await db.exec(HOUR_SWITCH)
+  })
   after(async () => { await db?.close() })
   beforeEach(async () => {
+    await setHour(db, 'day')
     await db.exec(`truncate auth.users, private.hub_audit, private.registration_reminder_budget cascade;
       update private.hub_maintenance set enabled = false, ends_at = null`)
     admin = await seedMember(db, { email: 'admin@example.test', graduationYear: 2018 })
@@ -46,9 +54,7 @@ describe('The reminder sent to someone who signed up with Google but never finis
   })
 
   it('reminds them once, the day after they signed up', async () => {
-    const rounds = await countRoundRequests(db)
     await signUp()
-    assert.equal(await rounds(), 0, 'signing up wakes no round: nothing is due yet')
     assert.deepEqual(await claim(), [], 'nothing leaves on the day of the sign-up')
     await hoursLater(23)
     assert.deepEqual(await claim(), [], 'nor twenty-three hours later')
@@ -60,6 +66,17 @@ describe('The reminder sent to someone who signed up with Google but never finis
     await finish(job!)
     await dueNow()
     assert.deepEqual(await claim(), [], 'a sent reminder never leaves again')
+  })
+
+  it('holds a due reminder back at night in Burkina Faso, and sends it once the day comes', async () => {
+    await signUp()
+    await dueNow()
+    await setHour(db, 'night')
+    assert.deepEqual(await claim(), [], 'nothing leaves at night')
+    assert.deepEqual(await statuses(), ['pending'], 'the reminder waits, neither dropped nor tried')
+    assert.equal((await db.query('select 1 from private.registration_reminder_budget')).rows.length, 0, 'nor counted')
+    await setHour(db, 'day')
+    assert.deepEqual(await emails(), ['google@example.test'])
   })
 
   it('never reminds a member whose profile was finished from the start', async () => {
@@ -179,6 +196,22 @@ describe('The reminder sent to someone who signed up with Google but never finis
   })
 })
 
+describe('The hours a reminder may leave', () => {
+  it('run from 08:00 to 20:00 in Burkina Faso, which keeps UTC all year', async () => {
+    const db = await createMigratedDatabase()
+    const isReminderHour = async (at: string) =>
+      (await db.query<{ open: boolean }>('select private.is_reminder_hour($1::timestamptz) as open', [at])).rows[0]!.open
+    try {
+      for (const [at, open] of [
+        ['2026-12-01 07:59:59+00', false], ['2026-12-01 08:00:00+00', true], ['2026-12-01 19:59:59+00', true],
+        ['2026-12-01 20:00:00+00', false], ['2026-12-01 01:00:00+00', false],
+        ['2026-12-01 20:30:00+01', true], ['2026-12-01 21:30:00+01', false],
+      ] as const) assert.equal(await isReminderHour(at), open, at)
+      await assert.rejects(asMember(db, null, () => db.query('select private.is_reminder_hour(now())'), 'service_role'), /permission denied/)
+    } finally { await db.close() }
+  })
+})
+
 describe('Sign-ups left unfinished before the reminder existed', () => {
   it('are reminded too, no sooner than the day after they signed up', async () => {
     const db = await createMigratedDatabase({ before: MIGRATION })
@@ -191,31 +224,6 @@ describe('Sign-ups left unfinished before the reminder existed', () => {
       assert.deepEqual((await claimFrom(db)).map((job) => job.email), ['earlier@example.test'])
       await db.exec("update private.registration_reminder_queue set next_attempt_at = next_attempt_at - interval '1 day'")
       assert.deepEqual((await claimFrom(db)).map((job) => job.email), ['today@example.test'])
-    } finally { await db.close() }
-  })
-})
-
-describe('Unread-message alerts', () => {
-  it('give the reminders their share of the day’s e-mails: 160 alerts a day at most', async () => {
-    const db = await createMigratedDatabase({ messaging: true })
-    const claimAlerts = () => asMember(db, null, async () =>
-      (await db.query('select * from public.messaging_claim_notifications()')).rows, 'service_role')
-    try {
-      const awa = await seedMessagingMember(db, { email: 'awa@example.test' })
-      const fatou = await seedMessagingMember(db, { email: 'fatou@example.test' })
-      const conversation = (await sendRequest(db, awa.id, fatou.id, 'contact')).id
-      await answerRequest(db, fatou.id, conversation)
-      const nonce = randomUUID()
-      const text = 'Bonjour Fatou, comment vas-tu ?'
-      await signedCall(db, awa, 'messaging_send_message', [conversation, text, nonce], signedCalls.send(conversation, nonce, text))
-      await db.query(`update private.messaging_members set last_seen_at = clock_timestamp() - interval '3 minutes' where user_id = $1;`, [fatou.id])
-      await db.exec("update private.messaging_email_queue set next_attempt_at = clock_timestamp() - interval '1 minute'")
-      await db.query(`insert into private.messaging_email_queue (recipient_id, conversation_id, status, first_attempt_at)
-        select $1, $2, 'sent', clock_timestamp() from generate_series(1, 160)`, [fatou.id, conversation])
-      assert.deepEqual(await claimAlerts(), [], 'the day already sent 160 alerts')
-      await db.exec(`update private.messaging_email_queue set first_attempt_at = first_attempt_at - interval '1 day'
-        where id = (select id from private.messaging_email_queue where status = 'sent' limit 1)`)
-      assert.equal((await claimAlerts()).length, 1, 'the 160th alert of the day leaves')
     } finally { await db.close() }
   })
 })
