@@ -3,7 +3,7 @@ import type { MemberEmailJob } from "../notifications/delivery.js";
 /**
  * The one e-mail confirming a Google sign-up and leading to the profile still
  * to send, queued by the database as soon as the account exists
- * (supabase/migrations/20261202120000_registration_confirmation.sql).
+ * (supabase/migrations/20261224172108_registration_confirmation.sql).
  */
 export type RegistrationConfirmationJob = MemberEmailJob;
 
