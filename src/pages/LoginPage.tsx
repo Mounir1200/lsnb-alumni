@@ -71,6 +71,7 @@ export function LoginPage() {
     <AccountPage stop="Espace membre" title="Retrouver le réseau." intro="Connectez-vous pour consulter les contacts et gérer votre profil.">
         <form className="account-form" onSubmit={handleLogin}>
           <GoogleAuthButton next={nextPath} disabled={status.kind === "loading"} onBusyChange={setGoogleBusy} />
+          <p className="account-form__login">Première fois&nbsp;? Vous remplirez ensuite votre profil, puis l’équipe validera votre compte.</p>
           <div className="auth-divider"><span>ou avec votre e-mail</span></div>
           <label className="field-group">
             <span>Adresse e-mail</span>

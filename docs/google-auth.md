@@ -1,6 +1,6 @@
 # Activer l’inscription et la connexion Google
 
-Le bouton « Continuer avec Google » utilise Supabase Auth sur les pages de connexion et d’inscription. Un premier passage crée le compte, puis demande de compléter le profil LSNB. Les connexions suivantes retrouvent ce même profil.
+Le bouton « Continuer avec Google » utilise Supabase Auth sur les pages de connexion et d’inscription. Un premier passage crée le compte, puis demande d’envoyer le profil LSNB ; l’équipe valide ensuite le compte. Tant que ces deux étapes manquent, le site le rappelle sur chaque page et n’affiche pas le menu des membres. Les connexions suivantes retrouvent ce même profil.
 
 Les fichiers du dépôt ne configurent pas les consoles Google et Supabase. Les étapes ci-dessous restent à effectuer par le responsable du projet.
 
@@ -104,7 +104,7 @@ Enregistrer. Le site utilise les variables Supabase publiques déjà configurée
 
 ## 5. Vérifier les parcours
 
-1. **Premier compte Google** : depuis `/rejoindre` ou `/connexion`, continuer avec Google. Au retour, compléter le formulaire LSNB. Avant validation, le nouveau profil reste invisible dans l’annuaire et non éligible aux Highlights. Après validation, vérifier son nom, sa photo, son statut et ses informations.
+1. **Premier compte Google** : depuis `/rejoindre` ou `/connexion`, continuer avec Google. Au retour, le formulaire LSNB annonce trois étapes. En ouvrant une autre page sans l’envoyer, vérifier que l’en-tête ne propose que « Terminer mon inscription » et « Se déconnecter ». Compléter ensuite le formulaire. Avant validation, le nouveau profil reste invisible dans l’annuaire et non éligible aux Highlights. Après validation, vérifier son nom, sa photo, son statut et ses informations.
 2. **Compte déjà créé** : se déconnecter et recommencer. Le profil enregistré doit être retrouvé sans repasser par le formulaire initial.
 3. **Même e-mail qu’un compte avec mot de passe** : utiliser un compte de test dont l’e-mail est déjà confirmé. Supabase associe automatiquement les identités portant la même adresse vérifiée ; vérifier que l’identifiant du membre et son profil restent les mêmes. L’association manuelle entre adresses différentes n’est pas proposée. [Association des identités Supabase](https://supabase.com/docs/guides/auth/auth-identity-linking).
 4. **Retour à la page demandée** : ouvrir `/connexion?next=%2Fannuaire`, puis se connecter ; après une éventuelle finalisation du profil, retrouver `/annuaire`.

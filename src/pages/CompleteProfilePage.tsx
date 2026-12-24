@@ -87,9 +87,9 @@ export function CompleteProfilePage() {
     <div className="account-page">
       <div className="page-shell account-page__grid">
         <aside className="account-story">
-          <RouteStop>Dernière étape de l’inscription</RouteStop>
-          <h1>Plus qu’une étape pour rejoindre le réseau.</h1>
-          <p>Votre compte Google est bien relié. Il reste à envoyer votre profil : tant qu’il ne l’est pas, vous n’apparaissez pas dans l’annuaire et les membres ne peuvent pas vous trouver.</p>
+          <RouteStop>Étape 2 sur 3</RouteStop>
+          <h1>Envoyez votre profil pour rejoindre le réseau.</h1>
+          <p>Votre compte Google est bien relié, mais vous n’êtes pas encore membre. Une fois votre profil envoyé, l’équipe validera votre compte et vous préviendra par e-mail.</p>
           <div className="account-story__principles"><span><Clock3 aria-hidden="true" /><b>Environ trois minutes</b>Votre statut, votre promotion, votre ville et quelques mots sur votre parcours.</span></div>
         </aside>
         <section className="account-form-wrap" aria-labelledby="complete-profile-title">
@@ -142,7 +142,7 @@ export function CompleteProfilePage() {
               <CharterConsent disabled={busy} />
               {role === "alumni" && <p className="highlight-disclosure">Si vous apparaissez dans l’annuaire public, votre parcours peut figurer dans un Highlight public rédigé avec OpenAI à partir de votre profil. Les champs de contact ne sont pas transmis ; évitez les coordonnées privées dans le parcours. <Link to="/confidentialite#highlights">En savoir plus</Link></p>}
               {error && <div className="form-status form-status--error" role="alert">{error}</div>}
-              <Button type="submit" size="lg" disabled={busy}>{busy && <LoaderCircle className="spin" aria-hidden="true" />} Terminer mon inscription</Button>
+              <Button type="submit" size="lg" disabled={busy}>{busy && <LoaderCircle className="spin" aria-hidden="true" />} Envoyer mon profil</Button>
               <p className="account-form__login">Vous pourrez ajouter ou modifier votre photo depuis votre espace membre.</p>
             </form>
           )}
