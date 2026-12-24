@@ -181,7 +181,7 @@ export function JoinPage() {
 
           <div className="account-google">
             <GoogleAuthButton next={nextPath} disabled={status.kind === "loading"} onBusyChange={setGoogleBusy} />
-            <p>Avec Google, vous compléterez votre profil à l’étape suivante.</p>
+            <p>Avec Google, vous remplirez votre profil à l’étape suivante, puis l’équipe validera votre compte.</p>
             <div className="auth-divider"><span>ou inscrivez-vous avec votre e-mail</span></div>
           </div>
 

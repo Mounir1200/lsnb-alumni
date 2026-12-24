@@ -1,5 +1,5 @@
 /* On the waiting member's own profile, between the back link and the profile itself. */
-.pending-approval-notice {
+.pending-approval-tip {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -14,23 +14,23 @@
   line-height: 1.6;
 }
 
-.pending-approval-notice svg {
+.pending-approval-tip svg {
   flex: 0 0 auto;
   margin-top: 2px;
   color: var(--banco-deep);
 }
 
-.pending-approval-notice p {
+.pending-approval-tip p {
   max-width: 72ch;
   margin: 0;
 }
 
-.pending-approval-notice b {
+.pending-approval-tip b {
   color: var(--ink-deep);
 }
 
 @media (max-width: 640px) {
-  .pending-approval-notice {
+  .pending-approval-tip {
     padding: var(--space-3) var(--space-4);
   }
 }

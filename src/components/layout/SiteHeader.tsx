@@ -3,12 +3,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, type Location } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import { useSignOut } from "../../auth/useSignOut";
+import { getProfileCompletionPath } from "../../lib/auth";
 import { cn } from "../../lib/cn";
+import { accountMenuOf, accountNoticeOf, type AccountMenu } from "../../lib/memberStatus";
 import { SignOutFailure } from "../auth/SignOutFailure";
 import { usePendingRequests } from "../mentoring/PendingRequestsProvider";
 import { UnreadMessagesBadge, useMessaging } from "../messaging/MessagingProvider";
 import { BrandMark } from "../ui/BrandMark";
 import { ButtonLink } from "../ui/Button";
+import "./SiteHeader.css";
 
 const MAX_DISPLAYED_PENDING_COUNT = 9;
 
@@ -126,10 +129,29 @@ function PendingCount({ count }: { count: number }) {
   );
 }
 
+type AccountLink = { label: string; to: string };
+
+/** The account's own button: the profile still to send (not offered on the form itself), or the profile once sent. */
+function accountLinkOf({ menu, userId, location }: { menu: AccountMenu; userId: string | undefined; location: Location }): AccountLink | null {
+  if (menu === "unfinished") {
+    const { pathname, search, hash } = location;
+    const isOffered = accountNoticeOf({ status: "incomplete", pathname }) !== null;
+    return isOffered ? { label: "Terminer mon inscription", to: getProfileCompletionPath(`${pathname}${search}${hash}`) } : null;
+  }
+  if (menu === "limited") return { label: "Mon profil", to: `/alumni/${userId}` };
+  return menu === "member" ? { label: "Mon espace", to: `/alumni/${userId}` } : null;
+}
+
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, memberStatus, profileError } = useAuth();
+  const menu = accountMenuOf({ isLoading, isSignedIn: Boolean(user), profileError: Boolean(profileError), status: memberStatus });
+  const isMember = menu === "member";
+  const canSignOut = isMember || menu === "limited" || menu === "unfinished";
+  const accountLink = accountLinkOf({ menu, userId: user?.id, location });
+  // Most signed-in readers are members: while the profile loads, the header keeps their layout rather than jump to it.
+  const hasMemberLayout = isMember || (menu === "loading" && Boolean(user));
   const { count: pendingRequests } = usePendingRequests();
   const { unread } = useMessaging();
   // One sign-out for both buttons, so its failure is said wherever the member asked,
@@ -161,7 +183,7 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className={cn("site-header", !isLoading && user && "site-header--member")} data-scrolled={scrolled ? "true" : undefined}>
+    <header className={cn("site-header", hasMemberLayout && "site-header--member")} data-scrolled={scrolled ? "true" : undefined}>
       <div className="site-header__inner page-shell">
         <BrandMark />
 
@@ -170,16 +192,15 @@ export function SiteHeader() {
         </nav>
 
         <div className="site-header__actions">
-          {!isLoading && user ? (
+          {isMember && (
             <>
               <HeaderLink item={relationsItem} badge={relationsBadge} />
               <HeaderLink item={messagesItem} badge={<UnreadMessagesBadge />} />
-              <ButtonLink to={`/alumni/${user.id}`} size="sm" variant="light">
-                Mon espace
-              </ButtonLink>
-              <SignOutButton className="site-header__signout" controls={signOutControls} />
             </>
-          ) : !isLoading ? (
+          )}
+          {accountLink && <ButtonLink to={accountLink.to} size="sm" variant="light">{accountLink.label}</ButtonLink>}
+          {canSignOut && <SignOutButton className="site-header__signout" controls={signOutControls} />}
+          {menu === "visitor" && (
             <>
               <NavLink to="/connexion" className="site-header__login">
                 Se connecter
@@ -188,7 +209,7 @@ export function SiteHeader() {
                 Rejoindre le réseau
               </ButtonLink>
             </>
-          ) : null}
+          )}
         </div>
 
         <button
@@ -213,20 +234,17 @@ export function SiteHeader() {
           <nav aria-label="Navigation mobile" className="page-shell">
             <div className="site-header__mobile-tiles">
               {navigation.map((item) => <MenuTile key={item.to} item={item} />)}
-              {user && (
+              {isMember && (
                 <>
                   <MenuTile item={relationsItem} badge={relationsBadge} />
                   <MenuTile item={messagesItem} badge={<UnreadMessagesBadge />} />
                 </>
               )}
             </div>
-            <div className="site-header__mobile-account">
-              {user ? (
-                <>
-                  <SignOutButton className="site-header__mobile-signout" controls={signOutControls} />
-                  <ButtonLink to={`/alumni/${user.id}`} variant="light">Mon espace</ButtonLink>
-                </>
-              ) : (
+            <div className={cn("site-header__mobile-account", menu === "unfinished" && "site-header__mobile-account--stacked")}>
+              {canSignOut && <SignOutButton className="site-header__mobile-signout" controls={signOutControls} />}
+              {accountLink && <ButtonLink to={accountLink.to} variant="light">{accountLink.label}</ButtonLink>}
+              {menu === "visitor" && (
                 <>
                   <NavLink to="/connexion" className="site-header__mobile-login">Se connecter</NavLink>
                   <ButtonLink to="/rejoindre" variant="light">Rejoindre le réseau</ButtonLink>

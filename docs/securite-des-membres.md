@@ -56,7 +56,7 @@ L’équipe n’est pas prévenue par e-mail d’un nouveau signalement : elle c
 ## Validation des nouveaux comptes
 
 - Un profil qui devient complet (inscription par e-mail ou fin de l’onboarding Google) passe « en attente » : `profiles.approval_pending`, posé par un seul déclencheur. Un compte en attente est inactif, donc absent de l’annuaire, de Highlight, des demandes, des messages et des offres. Deux contraintes interdisent un compte en attente incomplet ou actif.
-- Lire les profils et les contacts des autres demande un compte actif (`private.member_active()`). Le compte en attente se connecte, lit et modifie son propre profil et son contact, et voit le reste comme un visiteur. Le site lui explique où il en est (`PendingApproval`).
+- Lire les profils et les contacts des autres demande un compte actif (`private.member_active()`). Le compte en attente se connecte, lit et modifie son propre profil et son contact, et voit le reste comme un visiteur. Le site lui explique où il en est sur chaque page (`AccountNoticeBanner`) et à la place des pages réservées (`PendingApproval`) ; l’en-tête ne lui propose ni « Messages » ni « Mes relations » (`accountMenuOf`).
 - Le modérateur de la promotion, ou un administrateur, valide le compte depuis l’écran « À valider » du hub (`hub_approve_member`, inscrit au journal). Refuser, c’est suspendre avec un motif ; rétablir un compte refusé le remet en attente.
 - Les comptes créés avant la migration restent validés.
 - Un compte n’est proposé à la validation qu’une fois son adresse e-mail confirmée (`private.awaits_approval`) : une inscription non confirmée, faute de frappe ou robot, n’apparaît pas dans « À valider » et ne déclenche aucun e-mail.

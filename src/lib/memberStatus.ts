@@ -10,15 +10,33 @@ export function memberStatusOf({ profile_completed, approval_pending }: AccountF
   return approval_pending ? "pending" : "active";
 }
 
+export type AccountNotice = "unfinished" | "waiting";
+
 /**
- * An account created with Google whose profile was never sent appears nowhere
- * in the network: every page tells it so, except the profile form itself and
- * the sign-in return that leads there.
+ * Being signed in is not being a member: every page tells an account what it
+ * still lacks, except the profile form itself and the sign-in return that
+ * leads there.
  */
-export function showsFinishSignUp({ status, pathname }: { status: MemberStatus | null; pathname: string }): boolean {
-  if (status !== "incomplete") return false;
+export function accountNoticeOf({ status, pathname }: { status: MemberStatus | null; pathname: string }): AccountNotice | null {
   const page = pathname.toLowerCase().replace(/\/+$/, "");
-  return page !== PROFILE_COMPLETION_PATH && page !== AUTH_CALLBACK_PATH;
+  if (page === PROFILE_COMPLETION_PATH || page === AUTH_CALLBACK_PATH) return null;
+  if (status === "incomplete") return "unfinished";
+  return status === "pending" ? "waiting" : null;
+}
+
+/** What the header offers: relations and messages belong to active members only. */
+export type AccountMenu = "loading" | "visitor" | "unfinished" | "limited" | "member";
+
+const STATUS_MENUS: Record<MemberStatus, AccountMenu> = { incomplete: "unfinished", pending: "limited", active: "member" };
+
+/** Until the account is known the header promises nothing; when its profile cannot load, it still lets the reader sign out. */
+export function accountMenuOf({ isLoading, isSignedIn, profileError, status }: {
+  isLoading: boolean; isSignedIn: boolean; profileError: boolean; status: MemberStatus | null;
+}): AccountMenu {
+  if (isLoading) return "loading";
+  if (!isSignedIn) return "visitor";
+  if (status === null) return profileError ? "limited" : "loading";
+  return STATUS_MENUS[status];
 }
 
 export type ProfileGateKind = "join" | "complete" | "wait";
