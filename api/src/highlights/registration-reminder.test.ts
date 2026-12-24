@@ -38,9 +38,10 @@ describe("The reminder to finish a Google sign-up", () => {
   it("says what is left to do and why, and names nobody", () => {
     assert.equal(renderFixedEmail("registrationReminder", PROFILE_PAGE).text, [
       "LSNB ALUMNI",
-      "Il vous reste une étape.",
+      "Votre profil reste à envoyer.",
       "Vous avez créé votre compte avec Google, mais votre profil n’a pas encore été envoyé. "
-        + "Tant qu’il ne l’est pas, vous n’apparaissez pas dans l’annuaire et les membres ne peuvent pas vous trouver.",
+        + "Tant qu’il ne l’est pas, vous n’êtes pas membre du réseau et personne ne peut vous y trouver. "
+        + "Une fois votre profil envoyé, l’équipe du réseau validera votre compte et vous préviendra par e-mail.",
       `Terminer mon inscription :\n${PROFILE_PAGE}`,
       "Il vous faut quelques minutes : votre statut d’élève ou d’alumni, votre promotion, votre ville et quelques mots sur votre parcours. "
         + "Si le site vous le demande, connectez-vous avec le même compte Google.",
@@ -52,7 +53,7 @@ describe("The reminder to finish a Google sign-up", () => {
   it("wears the site's colours, loads nothing remote and escapes its link", () => {
     const email = renderFixedEmail("registrationReminder", 'https://network.example.test/completer-profil?a="<unsafe>');
     assert.match(email.html, /<title>Votre inscription à LSNB Alumni n’est pas terminée<\/title>/);
-    assert.match(email.html, />Dernière étape</);
+    assert.match(email.html, />Étape 2 sur 3</);
     assert.match(email.html, />Terminer mon inscription</);
     assert.match(email.html, /#0c2948/);
     assert.match(email.html, /href="https:\/\/network\.example\.test\/completer-profil\?a=&quot;&lt;unsafe&gt;"/);

@@ -35,12 +35,12 @@ describe("The e-mail confirming a Google sign-up", () => {
     assert.match(String(call?.body.htmlContent), /href="https:\/\/network\.example\.test\/completer-profil"/);
   });
 
-  it("confirms the account, says what is left and how long it takes, and names nobody", () => {
+  it("confirms the account, says it is not a member yet, what is left and how long it takes, and names nobody", () => {
     assert.equal(renderFixedEmail("registrationConfirmation", PROFILE_PAGE).text, [
       "LSNB ALUMNI",
-      "Plus qu’une étape pour rejoindre le réseau.",
-      "Votre compte LSNB Alumni a bien été créé avec Google. Il reste à envoyer votre profil : "
-        + "tant qu’il ne l’est pas, vous n’apparaissez pas dans l’annuaire et les membres ne peuvent pas vous trouver.",
+      "Il reste à envoyer votre profil.",
+      "Votre compte LSNB Alumni a bien été créé avec Google, mais vous n’êtes pas encore membre du réseau. "
+        + "Envoyez votre profil : l’équipe du réseau validera ensuite votre compte et vous préviendra par e-mail.",
       `Terminer mon inscription :\n${PROFILE_PAGE}`,
       "Comptez environ trois minutes : votre statut d’élève ou d’alumni, votre promotion, votre ville et quelques mots sur votre parcours. "
         + "Si le site vous le demande, connectez-vous avec le même compte Google.",
