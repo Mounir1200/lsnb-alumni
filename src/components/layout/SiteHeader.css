@@ -1,0 +1,22 @@
+/* "Terminer mon inscription" does not fit half a phone's row: the two actions
+   stack, the one that matters nearest the thumb. */
+.site-header__mobile-account.site-header__mobile-account--stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Just above the phone layout, the account's buttons touch the tabs, a
+   visitor's as well as "Terminer mon inscription": the menu comes sooner. */
+@media (max-width: 920px) {
+  .site-header .site-header__inner {
+    grid-template-columns: 1fr auto;
+  }
+
+  .site-header .site-header__desktop-nav,
+  .site-header .site-header__actions {
+    display: none;
+  }
+
+  .site-header .site-header__menu-button {
+    display: grid;
+  }
+}

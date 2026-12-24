@@ -1,35 +1,8 @@
-/* Finishing a Google sign-up: the notice every page shows until the profile
-   is sent, the sign-up's steps, and the profile's extras folded away. */
-
-.finish-signup {
-  color: #754716;
-  background: #f7ead7;
-  border-bottom: 1px solid #ecd6b6;
-}
-
-.finish-signup__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-6);
-  padding-block: var(--space-3);
-}
-
-.finish-signup p {
-  flex: 1 1 320px;
-  margin: 0;
-  font-size: var(--text-small);
-  line-height: 1.6;
-}
-
-.finish-signup b {
-  color: var(--ink);
-}
+/* Finishing a Google sign-up: its steps, and the profile's extras folded away. */
 
 .signup-steps {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-6) clamp(24px, 5vw, 52px) 0;
@@ -69,10 +42,16 @@
   height: 20px;
   flex: 0 0 auto;
   place-items: center;
-  color: var(--chalk);
-  background: var(--banco-deep);
+  color: #536371;
+  border: 1px solid currentColor;
   border-radius: 50%;
   font-size: var(--text-fine);
+}
+
+.signup-steps li[aria-current="step"] span {
+  color: var(--chalk);
+  background: var(--banco-deep);
+  border-color: var(--banco-deep);
 }
 
 .later-details {
@@ -127,8 +106,8 @@
 }
 
 @media (max-width: 560px) {
-  .finish-signup .button {
-    width: 100%;
+  .signup-steps {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

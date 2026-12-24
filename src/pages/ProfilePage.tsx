@@ -9,7 +9,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
-import { PendingApprovalNotice } from "../components/auth/PendingApproval";
+import { PendingApprovalTip } from "../components/auth/PendingApproval";
 import { ProfileGate } from "../components/auth/ProfileGate";
 import { ProfileMentorshipNetwork } from "../components/mentoring/ProfileMentorshipNetwork";
 import { ProfileAside } from "../components/profile/ProfileAside";
@@ -222,7 +222,7 @@ export function ProfilePage() {
           <ArrowLeft size={17} aria-hidden="true" /> Retour à l’annuaire
         </Link>
 
-        {isOwnProfile && memberStatus === "pending" && <PendingApprovalNotice />}
+        {isOwnProfile && memberStatus === "pending" && <PendingApprovalTip />}
 
         <section className="profile-hero" aria-labelledby="profile-name">
           <div className="profile-hero__main">
@@ -251,9 +251,11 @@ export function ProfilePage() {
                   <ButtonLink to="/espace/modifier" size="lg">
                     <PencilLine size={18} aria-hidden="true" /> Modifier mon profil
                   </ButtonLink>
-                  <ButtonLink to="/espace/relations" size="lg" variant="ghost">
-                    <Users size={18} aria-hidden="true" /> Relations
-                  </ButtonLink>
+                  {isActiveMember && (
+                    <ButtonLink to="/espace/relations" size="lg" variant="ghost">
+                      <Users size={18} aria-hidden="true" /> Relations
+                    </ButtonLink>
+                  )}
                   <TeamHubLink userId={profile.id} />
                 </div>
               ) : profile.isDemo === false && !isActiveMember ? (

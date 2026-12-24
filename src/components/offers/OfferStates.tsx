@@ -41,8 +41,8 @@ export function OfferAccessState({ access, next }: { access: Exclude<OfferAccess
     return (
       <section className="auth-state-page">
         <BriefcaseBusiness aria-hidden="true" />
-        <h1>Complétez votre profil pour voir les offres.</h1>
-        <p>Les offres du réseau sont partagées entre membres dont le profil est complet.</p>
+        <h1>Les offres sont réservées aux membres.</h1>
+        <p>Il reste à envoyer votre profil. L’équipe validera ensuite votre compte, et les offres du réseau vous seront ouvertes.</p>
         <ButtonLink to={getProfileCompletionPath(next)}>Compléter mon profil</ButtonLink>
       </section>
     );

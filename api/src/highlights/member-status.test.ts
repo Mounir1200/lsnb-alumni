@@ -1,15 +1,31 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { memberPageAccess, memberStatusOf, offerAccessOf, profileGateKind, showsFinishSignUp } from "../../../src/lib/memberStatus.ts";
+import { accountMenuOf, accountNoticeOf, memberPageAccess, memberStatusOf, offerAccessOf, profileGateKind } from "../../../src/lib/memberStatus.ts";
 
-test("an account whose profile was never sent is reminded on every page but the one where it sends it", () => {
-  for (const pathname of ["/", "/annuaire", "/alumni/abc", "/highlights"]) {
-    assert.equal(showsFinishSignUp({ status: "incomplete", pathname }), true, pathname);
+test("every page tells an account that is not a member yet what is missing, except the form and the sign-in return", () => {
+  for (const pathname of ["/", "/annuaire", "/alumni/abc", "/highlights", "/espace/modifier"]) {
+    assert.equal(accountNoticeOf({ status: "incomplete", pathname }), "unfinished", pathname);
+    assert.equal(accountNoticeOf({ status: "pending", pathname }), "waiting", pathname);
   }
   for (const pathname of ["/completer-profil", "/Completer-Profil/", "/auth/callback"]) {
-    assert.equal(showsFinishSignUp({ status: "incomplete", pathname }), false, pathname);
+    assert.equal(accountNoticeOf({ status: "incomplete", pathname }), null, pathname);
+    assert.equal(accountNoticeOf({ status: "pending", pathname }), null, pathname);
   }
-  for (const status of ["pending", "active", null] as const) assert.equal(showsFinishSignUp({ status, pathname: "/" }), false, String(status));
+  for (const status of ["active", null] as const) assert.equal(accountNoticeOf({ status, pathname: "/" }), null, String(status));
+});
+
+test("the header offers the member's menu to active members only", () => {
+  const reader = { isLoading: false, isSignedIn: true, profileError: false };
+  assert.equal(accountMenuOf({ ...reader, status: "active" }), "member");
+  assert.equal(accountMenuOf({ ...reader, status: "incomplete" }), "unfinished");
+  assert.equal(accountMenuOf({ ...reader, status: "pending" }), "limited");
+  assert.equal(accountMenuOf({ ...reader, isSignedIn: false, status: null }), "visitor");
+});
+
+test("the header promises nothing before it knows the account, and still lets it sign out when its profile cannot load", () => {
+  assert.equal(accountMenuOf({ isLoading: true, isSignedIn: false, profileError: false, status: null }), "loading");
+  assert.equal(accountMenuOf({ isLoading: false, isSignedIn: true, profileError: false, status: null }), "loading");
+  assert.equal(accountMenuOf({ isLoading: false, isSignedIn: true, profileError: true, status: null }), "limited");
 });
 
 test("an account completes its profile, then waits for its promotion's approval, then is an active member", () => {
